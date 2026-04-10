@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學生上課加分系統 Pro</title>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --accent-green: #2ec4b6;
+            --accent-red: #e63946;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #2b2d42;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 240px; /* 留出空間給排行榜與手機操作 */
+        }
+
+        /* Header Styles */
+        header {
+            background: var(--card-bg);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title h1 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header-meta {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #666;
+            letter-spacing: 0.02em;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #ccc;
+            color: #666;
+        }
+
+        .btn-outline:hover {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-danger {
+            background: #ffebee;
+            color: var(--accent-red);
+        }
+
+        .btn-danger:hover {
+            background: #ffcdd2;
+        }
+
+        /* Class Tabs (Scrollable) */
+        .tabs-container {
+            width: 100%;
+            overflow-x: auto;
+            background: var(--card-bg);
+            border-bottom: 1px solid #eee;
+            padding: 10px 1rem;
+            -webkit-overflow-scrolling: touch; /* iOS smooth scroll */
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            min-width: max-content;
+            justify-content: flex-start;
+        }
+
+        .tab-btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            background: #f0f2f5;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background: var(--primary-color);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Main Grid */
+        main {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+
+        /* Student Card */
+        .student-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            border: 1px solid transparent;
+        }
+
+        .student-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .student-card.editing {
+            border-color: var(--primary-color);
+        }
+
+        .card-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .student-id {
+            font-size: 0.75rem;
+            color: #888;
+            font-weight: bold;
+            background: #f0f2f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .edit-name-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #ccc;
+            font-size: 0.8rem;
+            transition: color 0.2s;
+        }
+
+        .edit-name-btn:hover {
+            color: var(--primary-color);
+        }
+
+        .student-name {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            min-height: 1.4em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        .score-display {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin: 5px 0;
+            transition: color 0.3s;
+        }
+
+        .score-display.positive { color: var(--accent-green); }
+        .score-display.negative { color: var(--accent-red); }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 6px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-minus {
+            background-color: #ffebee;
+            color: var(--accent-red);
+        }
+        .btn-minus:hover { background-color: #ffcdd2; }
+
+        .btn-plus {
+            background-color: #e0f2f1;
+            color: var(--accent-green);
+        }
+        .btn-plus:hover { background-color: #b2dfdb; }
+
+        /* Animations */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+
+        /* Leaderboard (Corner Widget) */
+        .leaderboard {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 240px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            padding: 15px;
+            z-index: 90;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .leaderboard h3 {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+
+        .rank-list {
+            list-style: none;
+        }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .rank-item:last-child { border-bottom: none; }
+
+        .rank-badge {
+            font-size: 1.2rem;
+            width: 30px;
+            text-align: center;
+            margin-right: 10px;
+        }
+
+        .rank-info {
+            flex: 1;
+        }
+
+        .rank-name {
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #333;
+        }
+
+        .rank-score {
+            font-size: 1rem;
+            color: var(--primary-color);
+            font-weight: 800;
+        }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .toast {
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            animation: slideIn 0.3s ease-out;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal h2 { margin-bottom: 1rem; color: var(--text-color); }
+        
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; color: #666; }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+        .btn-primary:hover { background: var(--secondary-color); }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            header { padding: 1rem; flex-direction: column; gap: 10px; }
+            .header-controls { width: 100%; justify-content: space-between; }
+            .student-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .student-card { padding: 0.8rem; }
+            .score-display { font-size: 1.8rem; }
+            main { padding: 10px; }
+            
+            /* 移動端排行榜置頂或縮小，避免擋住按鈕 */
+            .leaderboard {
+                width: 200px;
+                bottom: 10px;
+                right: 10px;
+                padding: 10px;
+            }
+            .leaderboard h3 { font-size: 0.9rem; }
+            .rank-name { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-color);">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+            <h1>加分系統 Pro</h1>
+        </div>
+        <div class="header-controls">
+            <button class="btn btn-outline" id="undoBtn" title="復原上一次操作">
+                ↩ 復原
+            </button>
+            <button class="btn btn-outline" id="syncBtn" title="同步雲端資料">
+                雲端同步
+            </button>
+            <button class="btn btn-primary" id="exportBtn">
+                匯出 Excel
+            </button>
+            <button class="btn btn-danger" id="resetBtn">
+                重置分數
+            </button>
+        </div>
+    </header>
+    <div class="header-meta" id="syncStatus">版本 1.0.0 | 最後同步：未同步</div>
+
+    <div class="tabs-container">
+        <div class="tabs" id="tabsContainer">
+            <!-- 標籤按鈕由 JS 生成 -->
+        </div>
+    </div>
+
+    <main>
+        <div id="studentGrid" class="student-grid">
+            <!-- 學生卡片將由 JavaScript 動態生成 -->
+        </div>
+    </main>
+
+    <!-- Leaderboard Widget -->
+    <div class="leaderboard" id="leaderboard">
+        <h3>🏆 班級高分榜</h3>
+        <ul class="rank-list" id="rankList">
+            <!-- 排名內容 JS 生成 -->
+        </ul>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Edit Name Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <h2>編輯學生姓名</h2>
+            <div class="form-group">
+                <label for="studentNameInput">姓名</label>
+                <input type="text" id="studentNameInput" placeholder="例如：小明" maxlength="8">
+                <input type="hidden" id="currentEditClassIndex">
+                <input type="hidden" id="currentEditStudentId">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveName()">儲存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Reset Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <h2>確定要重置嗎？</h2>
+            <p style="color: #666; margin-bottom: 1.5rem;">此操作將會清除所有班級的分數紀錄，無法完全復原。</p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeConfirmModal()">取消</button>
+                <button class="btn btn-danger" id="confirmResetBtn">確定重置</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // --- Configuration & State ---
+        const CLASS_NAMES = ["F1A", "F1B", "F2A", "F2B", "F3A", "F3B", "F4A", "F4B"];
+        const STUDENTS_PER_CLASS = 36;
+        const STORAGE_KEY = 'class_points_pro_data';
+        const HISTORY_KEY = 'class_points_pro_history';
+        const SYNC_STATUS_KEY = 'class_points_pro_last_sync';
+        const APP_VERSION = '1.0.0';
+        const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000/api' : '/api';
+        const DATA_API_URL = `${API_BASE}/data`;
+
+        let appData = {
+            classes: []
+        };
+        let lastSyncTime = null;
+
+        let historyStack = []; 
+        let currentClassIndex = 0; // 預設顯示 F1A (index 0)
+
+        // --- Initialization ---
+        async function init() {
+            loadSyncStatus();
+            await loadData();
+            renderTabs();
+            renderGrid();
+            updateLeaderboard();
+            setupEventListeners();
+        }
+
+        // --- Data Management ---
+        async function loadData() {
+            const storedData = localStorage.getItem(STORAGE_KEY);
+            const storedHistory = localStorage.getItem(HISTORY_KEY);
+            const serverData = await loadServerData();
+
+            if (serverData) {
+                appData = serverData;
+                saveDataToLocal();
+                saveSyncStatus(Date.now());
+            } else if (storedData) {
+                appData = JSON.parse(storedData);
+                // 檢查結構是否匹配 (如果有新版結構，舊資料可能會報錯)
+                // 這裡做簡單檢查：如果班級數對不上，就重置
+                if (appData.classes.length !== CLASS_NAMES.length) {
+                    console.log("Data structure mismatch, resetting.");
+                    generateDefaultData();
+                }
+            } else {
+                generateDefaultData();
+            }
+
+            if (storedHistory) {
+                historyStack = JSON.parse(storedHistory);
+            }
+        }
+
+        function generateDefaultData() {
+            appData.classes = [];
+            CLASS_NAMES.forEach(name => {
+                const students = {};
+                for (let j = 1; j <= STUDENTS_PER_CLASS; j++) {
+                    students[j] = {
+                        id: j,
+                        name: `${j}號`, 
+                        score: 0
+                    };
+                }
+                appData.classes.push({
+                    id: name, // 使用班級名稱當 ID
+                    name: name,
+                    students: students
+                });
+            });
+            saveData();
+        }
+
+        function saveDataToLocal() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function saveData() {
+            saveDataToLocal();
+            saveDataToServer();
+        }
+
+        function saveHistory() {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(historyStack));
+        }
+
+        function pushHistory(action) {
+            historyStack.push(action);
+            if (historyStack.length > 50) historyStack.shift();
+            saveHistory();
+        }
+
+        function formatTimestamp(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleString('zh-TW', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+
+        function loadSyncStatus() {
+            const stored = localStorage.getItem(SYNC_STATUS_KEY);
+            lastSyncTime = stored ? Number(stored) : null;
+            updateSyncStatusDisplay();
+        }
+
+        function saveSyncStatus(timestamp) {
+            if (!timestamp) return;
+            lastSyncTime = timestamp;
+            localStorage.setItem(SYNC_STATUS_KEY, String(timestamp));
+            updateSyncStatusDisplay();
+        }
+
+        function updateSyncStatusDisplay() {
+            const el = document.getElementById('syncStatus');
+            if (!el) return;
+            const syncText = lastSyncTime ? formatTimestamp(lastSyncTime) : '未同步';
+            el.textContent = `版本 ${APP_VERSION} | 最後同步：${syncText}`;
+        }
+
+        async function loadServerData() {
+            try {
+                const response = await fetch(DATA_API_URL, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!response.ok) return null;
+                const data = await response.json();
+                if (data && Array.isArray(data.classes) && data.classes.length === CLASS_NAMES.length) {
+                    return data;
+                }
+            } catch (error) {
+                console.warn('Server load failed:', error);
+            }
+            return null;
+        }
+
+        async function saveDataToServer() {
+            try {
+                const response = await fetch(DATA_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(appData)
+                });
+                if (response.ok) {
+                    saveSyncStatus(Date.now());
+                }
+            } catch (error) {
+                console.warn('Server save failed:', error);
+            }
+        }
+
+        async function syncWithServer() {
+            const serverData = await loadServerData();
+            if (serverData) {
+                appData = serverData;
+                saveDataToLocal();
+                saveSyncStatus(Date.now());
+                renderGrid();
+                updateLeaderboard();
+                showToast('已從雲端同步最新資料', 'success');
+            } else {
+                showToast('雲端同步失敗，請確認後端服務是否已啟動', 'warning');
+            }
+        }
+
+        function undo() {
+            if (historyStack.length === 0) {
+                showToast('沒有可復原的操作', 'info');
+                return;
+            }
+
+            const lastAction = historyStack.pop();
+            const { classIndex, studentId, oldScore } = lastAction;
+
+            appData.classes[classIndex].students[studentId].score = oldScore;
+            saveData();
+            saveHistory();
+            
+            if (currentClassIndex === classIndex) {
+                updateCardDisplay(classIndex, studentId);
+                updateLeaderboard();
+            }
+
+            showToast(`已復原：${CLASS_NAMES[classIndex]} ${studentId}號`, 'info');
+        }
+
+        // --- Rendering ---
+        function renderTabs() {
+            const tabsContainer = document.getElementById('tabsContainer');
+            tabsContainer.innerHTML = '';
+
+            CLASS_NAMES.forEach((name, index) => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn ${index === currentClassIndex ? 'active' : ''}`;
+                btn.textContent = name;
+                btn.onclick = () => {
+                    currentClassIndex = index;
+                    renderTabs(); // 重新渲染以更新 active 狀態
+                    renderGrid();
+                    updateLeaderboard();
+                };
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('studentGrid');
+            grid.innerHTML = '';
+
+            const classData = appData.classes[currentClassIndex];
+            if (!classData) return;
+
+            const studentsArray = Object.values(classData.students).sort((a, b) => a.id - b.id);
+
+            studentsArray.forEach(student => {
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                card.id = `card-${student.id}`;
+                
+                let scoreColorClass = '';
+                if (student.score > 0) scoreColorClass = 'positive';
+                else if (student.score < 0) scoreColorClass = 'negative';
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="student-id">${student.id}</span>
+                        <button class="edit-name-btn" onclick="openEditNameModal(${student.id})" title="編輯姓名">✎</button>
+                    </div>
+                    <div class="student-name" id="name-${student.id}">${student.name}</div>
+                    <div class="score-display ${scoreColorClass}" id="score-${student.id}">${student.score}</div>
+                    <div class="card-actions">
+                        <button class="action-btn btn-minus" onclick="updateScore(${student.id}, -1)">-</button>
+                        <button class="action-btn btn-plus" onclick="updateScore(${student.id}, 1)">+</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function updateLeaderboard() {
+            const rankList = document.getElementById('rankList');
+            rankList.innerHTML = '';
+            
+            const classData = appData.classes[currentClassIndex];
+            
+            // 排序並取前三名
+            const sortedStudents = Object.values(classData.students)
+                .sort((a, b) => b.score - a.score) // 降序排列
+                .slice(0, 3);
+
+            const medals = ['🥇', '🥈', '🥉'];
+
+            sortedStudents.forEach((student, index) => {
+                // 如果前三名分數都還是 0，就不顯示 (可選邏輯，這裡保留顯示)
+                // if (student.score === 0 && index > 0) return; 
+
+                const li = document.createElement('li');
+                li.className = 'rank-item';
+                li.innerHTML = `
+                    <span class="rank-badge">${medals[index]}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${student.name}</div>
+                    </div>
+                    <div class="rank-score">${student.score}</div>
+                `;
+                rankList.appendChild(li);
+            });
+
+            // 如果沒有任何學生 (不太可能) 或分數都為0
+            if (sortedStudents.length === 0 || (sortedStudents[0].score === 0 && sortedStudents[0].name.includes('號'))) {
+                 // 顯示尚未加分提示
+            }
+        }
+
+        function updateCardDisplay(classIndex, studentId) {
+            if (classIndex !== currentClassIndex) return;
+
+            const student = appData.classes[classIndex].students[studentId];
+            const scoreEl = document.getElementById(`score-${studentId}`);
+            const nameEl = document.getElementById(`name-${studentId}`);
+
+            if (scoreEl && nameEl) {
+                scoreEl.textContent = student.score;
+                nameEl.textContent = student.name;
+                
+                scoreEl.classList.remove('positive', 'negative');
+                if (student.score > 0) scoreEl.classList.add('positive');
+                else if (student.score < 0) scoreEl.classList.add('negative');
+
+                scoreEl.classList.remove('animate-pop');
+                void scoreEl.offsetWidth; 
+                scoreEl.classList.add('animate-pop');
+            }
+        }
+
+        // --- Actions ---
+        function updateScore(studentId, change) {
+            const classData = appData.classes[currentClassIndex];
+            const student = classData.students[studentId];
+            
+            const oldScore = student.score;
+            const newScore = oldScore + change;
+            
+            pushHistory({
+                classIndex: currentClassIndex,
+                studentId: studentId,
+                oldScore: oldScore,
+                newScore: newScore,
+                timestamp: Date.now()
+            });
+
+            student.score = newScore;
+            saveData();
+
+            updateCardDisplay(currentClassIndex, studentId);
+            updateLeaderboard(); // 更新排行榜
+
+            const actionText = change > 0 ? '加分' : '扣分';
+            const sign = change > 0 ? '+' : '';
+            showToast(`${student.name} ${sign}${change} 分`, change > 0 ? 'success' : 'warning');
+        }
+
+        function setupEventListeners() {
+            document.getElementById('undoBtn').addEventListener('click', undo);
+            document.getElementById('syncBtn').addEventListener('click', syncWithServer);
+            document.getElementById('exportBtn').addEventListener('click', exportBonusList);
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                document.getElementById('confirmModal').classList.add('active');
+            });
+
+            document.getElementById('confirmResetBtn').addEventListener('click', () => {
+                resetAllScores();
+                closeConfirmModal();
+            });
+
+            document.getElementById('studentNameInput').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    saveName();
+                }
+            });
+        }
+
+        function resetAllScores() {
+            appData.classes.forEach(c => {
+                Object.values(c.students).forEach(s => {
+                    s.score = 0;
+                });
+            });
+            historyStack = []; 
+            saveData();
+            saveHistory();
+            renderGrid();
+            updateLeaderboard();
+            showToast('所有分數已重置', 'info');
+        }
+
+        // --- Edit Name Logic ---
+        function openEditNameModal(studentId) {
+            const classData = appData.classes[currentClassIndex];
+            const student = classData.students[studentId];
+            
+            document.getElementById('currentEditClassIndex').value = currentClassIndex;
+            document.getElementById('currentEditStudentId').value = studentId;
+            document.getElementById('studentNameInput').value = student.name;
+            
+            document.getElementById('editModal').classList.add('active');
+            document.getElementById('studentNameInput').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        function saveName() {
+            const classIndex = parseInt(document.getElementById('currentEditClassIndex').value);
+            const studentId = parseInt(document.getElementById('currentEditStudentId').value);
+            const newName = document.getElementById('studentNameInput').value.trim() || `${studentId}號`;
+
+            appData.classes[classIndex].students[studentId].name = newName;
+            saveData();
+            updateCardDisplay(classIndex, studentId);
+            updateLeaderboard(); // 名字變了，排行榜也要更新
+            closeModal();
+            showToast('姓名已更新', 'success');
+        }
+
+        function getExportRows() {
+            const rows = [["班級", "座號", "姓名", "分數"]];
+
+            appData.classes.forEach(classData => {
+                Object.values(classData.students)
+                    .sort((a, b) => a.id - b.id)
+                    .forEach(student => {
+                        rows.push([classData.name, student.id, student.name, student.score]);
+                    });
+            });
+
+            return rows;
+        }
+
+        function exportBonusList() {
+            if (typeof XLSX === 'undefined') {
+                showToast('無法匯出：未載入 XLSX 函式庫', 'warning');
+                return;
+            }
+
+            const rows = getExportRows();
+            const worksheet = XLSX.utils.aoa_to_sheet(rows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Bonus List');
+
+            const filename = `班級加分清單_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            XLSX.writeFile(workbook, filename);
+            showToast('已匯出 Excel 檔案', 'success');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+
+        // --- UI Utilities ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            
+            let icon = '';
+            if (type === 'success') icon = '<span style="color:#2ec4b6">✔</span>';
+            else if (type === 'warning') icon = '<span style="color:#e63946">✖</span>';
+            else icon = '<span>ℹ</span>';
+
+            toast.innerHTML = `${icon} ${message}`;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2000);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
